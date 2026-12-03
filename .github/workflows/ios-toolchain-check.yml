@@ -1,0 +1,33 @@
+# Quick check (about 2 minutes): can a GitHub macOS machine compile C code for iPhone/iPad (arm64)?
+# Nothing from the emulator is built here. The output tells us the Xcode and iOS SDK versions available.
+name: iOS toolchain check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Show machine, Xcode and iOS SDK
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Compile a tiny test for iOS arm64
+        run: |
+          printf '#include <stdio.h>\nint main(void){puts("hi");return 0;}\n' > t.c
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -c t.c -o t.o
+          lipo -info t.o
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -dynamiclib t.c -o libt.dylib
+          file libt.dylib
+
+      - name: Show build tools already installed
+        run: |
+          python3 --version
+          which meson ninja pkg-config autoconf automake libtool cmake nasm || true
+          brew --version
